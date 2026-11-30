@@ -16,6 +16,7 @@ export interface IPostsRepository {
   findPublishedBySlug(slug: string): Promise<IPostDetail | null>;
   findFeatured(): Promise<IPostListItem[]>;
   findLatest(type: FindPublishedFilters['type'], limit: number, categoryId?: string): Promise<IPostListItem[]>;
+  findLatestColumnPerAuthor(limit: number): Promise<IPostListItem[]>;
   findPublishedByIds(ids: string[]): Promise<IPostListItem[]>;
   findRelated(post: Pick<IPost, 'id' | 'categoryId' | 'authorId'>, limit: number): Promise<IPostListItem[]>;
 

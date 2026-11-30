@@ -190,6 +190,28 @@ export class PostsRepository implements IPostsRepository {
     }
   }
 
+  // The home's opinion panel: each author's newest column, newest first, so
+  // one prolific columnist does not fill every slot.
+  async findLatestColumnPerAuthor(limit: number): Promise<IPostListItem[]> {
+    try {
+      const picked = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+        SELECT id FROM (
+          SELECT DISTINCT ON (author_id) id, published_at
+          FROM posts
+          WHERE type = 'column' AND status = 'published' AND author_id IS NOT NULL
+          ORDER BY author_id, published_at DESC
+        ) latest
+        ORDER BY published_at DESC
+        LIMIT ${limit}
+      `);
+      if (picked.length === 0) return [];
+      return await this.findPublishedByIds(picked.map((row) => row.id));
+    } catch (err) {
+      logger.error('Failed to find latest column per author', err);
+      throw err;
+    }
+  }
+
   async findPublishedByIds(ids: string[]): Promise<IPostListItem[]> {
     try {
       const rows = await prisma.post.findMany({
