@@ -29,7 +29,7 @@ import type {
 
 // The top of the home: lead + three beside it + the latest list.
 const HOME_NEWS_LIMIT = 10;
-const HOME_COLUMNS_LIMIT = 4;
+const HOME_COLUMNS_LIMIT = 6; // one per columnist
 // The carousel always has at least this many slides when there is enough news.
 export const HOME_MIN_HIGHLIGHTS = 4;
 // Per category block further down the home.
@@ -241,7 +241,7 @@ export class PostsService {
     const [featured, latestNews, latestColumns, categories] = await Promise.all([
       postsRepository.findFeatured(),
       postsRepository.findLatest(PostType.NEWS, HOME_NEWS_LIMIT),
-      postsRepository.findLatest(PostType.COLUMN, HOME_COLUMNS_LIMIT),
+      postsRepository.findLatestColumnPerAuthor(HOME_COLUMNS_LIMIT),
       categoriesRepository.findAllActive(),
     ]);
 

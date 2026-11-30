@@ -511,14 +511,13 @@ export function OpinionItem({ post }: { post: PostListItem }) {
   );
 }
 
-// The opinion column of the home. On a phone the pieces sit side by side and
+// The opinion column of the home: the latest column of each of the six
+// columnists who published most recently. On a phone the pieces sit side by side and
 // slide with a finger; on a wide screen they stack beside the latest news.
 export function OpinionPanel({ posts }: { posts: PostListItem[] }) {
   return (
     <section aria-label="Opinião" className="rounded-2xl bg-mata-claro px-4 py-5 sm:px-6 sm:py-6">
-      <SectionHeading tone="mata" action={{ to: '/colunistas', label: 'Colunistas' }}>
-        Opinião
-      </SectionHeading>
+      <SectionHeading tone="mata">Opinião</SectionHeading>
       <div className="-mx-4 mt-5 flex snap-x snap-mandatory scroll-px-4 gap-5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-0 lg:divide-y lg:divide-mata/15 lg:overflow-visible lg:px-0">
         {posts.map((post) => (
           <div key={post.id} className="w-[82%] shrink-0 snap-start sm:w-[45%] lg:w-auto lg:py-5 lg:first:pt-0 lg:last:pb-0">
@@ -526,6 +525,12 @@ export function OpinionPanel({ posts }: { posts: PostListItem[] }) {
           </div>
         ))}
       </div>
+      <Link
+        to="/colunistas"
+        className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-mata px-5 py-3 text-base font-semibold text-white shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mata"
+      >
+        Veja todos os colunistas <span aria-hidden="true">→</span>
+      </Link>
     </section>
   );
 }
