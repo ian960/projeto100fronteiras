@@ -342,8 +342,9 @@ export class PostsService {
 
     return postsRepository.create({
       type: input.type,
-      // Everything starts as a draft. Going live is a separate, explicit call.
-      status: PostStatus.DRAFT,
+      // Everything starts as a draft, or waiting in Revisão when asked (the
+      // "Colar do WhatsApp" screen). Going live is a separate, explicit call.
+      status: input.sendToReview ? PostStatus.PENDING : PostStatus.DRAFT,
       title: input.title,
       slug,
       subtitle: input.subtitle ?? null,
@@ -363,9 +364,13 @@ export class PostsService {
   // else's authorId: only the authors the admin tied to this login are
   // accepted.
   async createMyColumn(actor: SessionUser, input: CreateMyColumnInput): Promise<IPostDetail> {
-    const authorId = this.ownAuthorOf(actor, input.authorId);
-
     const type = input.type ?? PostType.COLUMN;
+    // News may go out unsigned (authorId: null), as the admin's can. A column
+    // is always signed: null or nothing there means the first author.
+    const unsigned = type === PostType.NEWS && input.authorId === null;
+    const ownAuthor = this.ownAuthorOf(actor, input.authorId);
+    const authorId = unsigned ? null : ownAuthor;
+
     if (!policy.canCreateType(actor, type)) {
       throw new Forbidden('You cannot create this type of post.');
     }
@@ -454,12 +459,19 @@ export class PostsService {
       throw new Forbidden('You cannot change the category or the byline.');
     } else {
       // A columnist with several authors may move their own text from one of
-      // them to another (published texts never reach here: canEdit).
+      // them to another (published texts never reach here: canEdit). Their
+      // news may also go unsigned (null) and be signed again later; a column
+      // always keeps an author.
       if (input.authorId === null) {
-        throw new Forbidden('You cannot change the category or the byline.');
-      }
-      if (input.authorId !== undefined && input.authorId !== post.authorId) {
+        if (post.type !== PostType.NEWS) {
+          throw new Forbidden('You cannot change the category or the byline.');
+        }
+        data.authorId = null;
+        data.bylineName = null;
+      } else if (input.authorId !== undefined && input.authorId !== post.authorId) {
         data.authorId = this.ownAuthorOf(actor, input.authorId, 'You cannot change the category or the byline.');
+        // A name the admin typed gives way to the author (never both).
+        if (post.bylineName) data.bylineName = null;
       }
     }
 

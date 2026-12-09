@@ -60,12 +60,16 @@ export const createPostSchema = z.object({
       // nobody (both null). A column always needs an author (service check).
       authorId: z.uuid().nullish(),
       bylineName: bylineNameSchema,
+      // true: born waiting in Revisão instead of as a draft (a column pasted
+      // from WhatsApp). Still not published: that stays POST /:id/publish.
+      sendToReview: z.boolean().optional(),
     }),
 });
 
 // A columnist creating their own column or news story. The byline is always
 // one of theirs: authorId picks which, when the admin tied several authors to
 // the login (the service refuses any other); left out, it is the first one.
+// For news, null means unsigned ("Sem assinatura").
 // A column has no category; news needs one. Without a type, it is a column
 // (the panel before news existed).
 export const createMyColumnSchema = z.object({
