@@ -60,7 +60,9 @@ function PostRows({ posts, scope }: { posts: PostListItem[]; scope: Scope }) {
               {post.title}
             </Link>
             <p className="mt-0.5 text-sm text-tinta-suave">
-              {showByline ? `${post.author?.name ?? post.bylineName ?? 'Sem assinatura'}, ` : ''}
+              {showByline || (!post.author && !post.bylineName)
+                ? `${post.author?.name ?? post.bylineName ?? 'Sem assinatura'}, `
+                : ''}
               {post.category ? `${post.category.name}, ` : ''}
               atualizada em {formatDateTime(post.updatedAt)}
             </p>

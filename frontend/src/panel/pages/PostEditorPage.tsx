@@ -115,10 +115,13 @@ function toInput(form: Form, scope: Scope, isNew: boolean): PostInput {
   // news. The byline can only be one of the authors the admin tied to their
   // account (the server checks): sent when there is a choice to make, left
   // out otherwise (the server then uses their only one).
+  // Their news may also go out unsigned (null). A name the admin typed stays
+  // as it is unless they pick something else, so nothing is sent for it.
   if (scope === 'columnist') {
     if (isNew) input.type = form.type;
     if (form.type === 'news') input.categoryId = blank(form.categoryId);
-    if (form.authorId) input.authorId = form.authorId;
+    if (form.type === 'news' && form.authorId === BYLINE_NONE) input.authorId = null;
+    else if (form.authorId && form.authorId !== BYLINE_NONE && form.authorId !== BYLINE_TYPED) input.authorId = form.authorId;
   }
   if (scope === 'admin') {
     if (isNew) input.type = form.type;
@@ -648,26 +651,42 @@ function Editor({ scope, post }: { scope: Scope; post: PostWithAudit | null }) {
                   </SelectField>
                 )}
 
-                {!isAdmin && ownAuthors.length > 1 && (
+                {/* News may go out unsigned, so the choice is there even with
+                    one author; a column only needs it with several. */}
+                {!isAdmin && (form.type === 'news' || ownAuthors.length > 1) && (
                   <SelectField
                     label="Publicar como"
-                    value={form.authorId}
+                    value={
+                      form.type === 'column' && (form.authorId === BYLINE_NONE || form.authorId === BYLINE_TYPED)
+                        ? (ownAuthors[0]?.id ?? '')
+                        : form.authorId || (ownAuthors[0]?.id ?? '')
+                    }
                     onChange={(event) => update('authorId', event.target.value)}
                     error={errors.authorId}
                     disabled={locked}
-                    hint="O texto aparece com este nome e na página dele no site."
+                    hint={
+                      form.type === 'news' && form.authorId === BYLINE_NONE
+                        ? 'A notícia sai sem nome de autor.'
+                        : form.type === 'news' && form.authorId === BYLINE_TYPED
+                          ? 'Nome definido pelo administrador.'
+                          : 'O texto aparece com este nome e na página dele no site.'
+                    }
                   >
                     {ownAuthors.map((author) => (
                       <option key={author.id} value={author.id}>
                         {author.name}
                       </option>
                     ))}
+                    {form.type === 'news' && form.authorId === BYLINE_TYPED && (
+                      <option value={BYLINE_TYPED}>{post?.bylineName ?? 'Outro nome'}</option>
+                    )}
+                    {form.type === 'news' && <option value={BYLINE_NONE}>Sem assinatura</option>}
                   </SelectField>
                 )}
 
                 {!isAdmin && (
                   <p className="text-sm text-tinta-suave">
-                    {ownAuthors.length > 1 ? 'Só' : 'Assinada por você. Só'} o administrador publica: quando terminar, envie para revisão.
+                    {form.type === 'news' || ownAuthors.length > 1 ? 'Só' : 'Assinada por você. Só'} o administrador publica: quando terminar, envie para revisão.
                   </p>
                 )}
 

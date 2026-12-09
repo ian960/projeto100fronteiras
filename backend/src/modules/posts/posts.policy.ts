@@ -21,14 +21,13 @@ export function hasAuthor(user: SessionUser, authorId: string | null): boolean {
 }
 
 // A columnist owns a column one of their bylines signs, and a news story they
-// wrote themselves (signed by them and created from their account). News the
-// admin wrote and signed with a columnist's name stays the admin's.
+// wrote themselves (created from their account and signed by them or by
+// nobody). News the admin wrote and signed with a columnist's name stays the
+// admin's.
 export function ownsPost(user: SessionUser, post: IPost): boolean {
-  if (user.role !== Role.COLUMNIST || !hasAuthor(user, post.authorId)) {
-    return false;
-  }
-  if (post.type === PostType.COLUMN) return true;
-  return post.createdById === user.id;
+  if (user.role !== Role.COLUMNIST) return false;
+  if (post.type === PostType.COLUMN) return hasAuthor(user, post.authorId);
+  return post.createdById === user.id && (post.authorId === null || hasAuthor(user, post.authorId));
 }
 
 export function canViewInPanel(user: SessionUser, post: IPost): boolean {

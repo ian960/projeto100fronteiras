@@ -279,8 +279,16 @@ export class PostsRepository implements IPostsRepository {
         ...(filters.origin === 'manual' ? { importedFrom: { is: null } } : {}),
         ...(filters.ownedBy
           ? {
-              authorId: { in: filters.ownedBy.authorIds },
-              OR: [{ type: 'column' }, { createdById: filters.ownedBy.userId }],
+              // Same rule as posts.policy ownsPost: their columns, and the news
+              // they wrote, signed by them or unsigned.
+              OR: [
+                { type: 'column', authorId: { in: filters.ownedBy.authorIds } },
+                {
+                  type: 'news',
+                  createdById: filters.ownedBy.userId,
+                  OR: [{ authorId: { in: filters.ownedBy.authorIds } }, { authorId: null }],
+                },
+              ],
             }
           : {}),
         ...(filters.search
